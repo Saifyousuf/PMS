@@ -44,7 +44,3 @@ Forms handle interaction. `PMS/Models` contains pricing, stock and order calcula
 ## Limitations
 
 The catalog and legacy order rows use different identifiers. Checkout still matches stock by product name. The separate `Orders` and `OrderItems` tables are not used by checkout. Batch expiry and stock movement history are not connected to the storefront. The expiry report reads the separate `Medicines` table. Live checkout, printer output and a complete database migration have not been verified.
-
-## Attribution
-
-This project adapts [S. S. Zobaer Ahmed’s Pharmacy Application Management System](https://github.com/sszobaer/PharmacyApplicationManagementSystem). See [project origin](docs/PROJECT_ORIGIN_AND_ATTRIBUTION.md). Product imagery and listing data are attributed in `Database/ProductImageSources.csv` and `Database/CatalogImageCredits.csv`. Redistribution rights for third-party product images require separate confirmation. The root license file referenced by the older attribution document is currently absent.

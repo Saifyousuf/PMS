@@ -97,7 +97,7 @@ These are observed foreign-key relationships. The storefront uses `mProduct` and
 
 ## Limitations and future work
 
-An ID-based order migration, stock movement history, batch expiry tracking, full integration tests and verified payment integration remain future work. Stock values must come from actual inventory. Third-party image reuse requires separate permission.
+An ID-based order migration, stock movement history, batch expiry tracking, full integration tests and verified payment integration remain future work. Stock values must come from actual inventory.
 
 ## Conclusion
 

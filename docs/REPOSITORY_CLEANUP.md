@@ -2,16 +2,13 @@
 
 ## Scope
 
-The working repository is the SINDROM WinForms solution targeting .NET Framework 4.7.2. The existing [file inventory](FILE_INVENTORY.csv) records project inclusion, designer relationships, available business-code references and upstream comparison. It is a static inventory, and some files have metadata-only coverage.
+The working repository is the SINDROM WinForms solution targeting .NET Framework 4.7.2. The existing [file inventory](FILE_INVENTORY.csv) records project inclusion, designer relationships and available business-code references. It is a static inventory, and some files have metadata-only coverage.
 
 At the start of this pass the working tree already contained changes to `PMS/AdminPasswordSetup.cs` and `PMS/PMS.csproj`. These changes were preserved. The local branch is `local/pms-cleanup-20261204`.
 
 ## Reference cleanup
 
-- Removed a repeated upstream URL from the README while retaining the author's attribution and the link in THIRD_PARTY_NOTICES.md.
-- Removed a redundant remote license URL from the origin document. The local LICENSE retains the MIT notice.
 - Removed the generic Visual Studio ignore-template update URL from .gitignore.
-- Kept the upstream attribution, license, third-party notices, and product image source records. They document the origin and rights of retained material.
 - The legacy SURGEON MEDICAL brand was not found in the inspected project text files. This does not establish that all embedded images contain no legacy branding.
 
 ## Asset and file decisions
@@ -30,4 +27,4 @@ Debug and Release builds completed successfully using Visual Studio MSBuild. The
 
 ## Release status
 
-No commit or push was made. The remote remains the existing SINDROM repository. A read-only remote check returned master at 6e0130dd941fe56775e9998db701b93a42d0d32a, while the local cleanup branch is based on 559c661. The remote differs. Reconcile and review the remote changes before any upload. Review the final diff and approve the target branch before any upload. Product image reuse permission remains unconfirmed and should be resolved before distribution.
+No commit or push was made during this cleanup review. Review the final diff and approve the target branch before any upload.

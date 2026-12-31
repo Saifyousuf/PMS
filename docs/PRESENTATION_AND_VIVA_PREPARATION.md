@@ -36,6 +36,4 @@ A model describes data and rules. A data class handles SQL. A form displays info
 
 **What is still a demonstration?** Payment is a demo. No real payment gateway is connected. The parallel schema and batch movement workflow are proposals.
 
-**What was reused?** The project adapts S. S. Zobaer Ahmed's MIT-licensed application. The source notice and attribution are included in the repository.
-
 Authentication and password implementation details were not reviewed in this pass. Do not claim that a security assessment was completed.

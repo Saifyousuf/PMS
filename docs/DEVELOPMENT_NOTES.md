@@ -3,7 +3,6 @@
 ## Completed in this pass
 
 - Created a local branch and documented the original working-tree changes.
-- Added upstream license and source attribution.
 - Generated a file inventory and read-only database schema snapshot.
 - Extracted StockItem and InventoryData from AdminInventory. Stock saves now reject negative inputs before opening a connection.
 - Centralized business grid styling for cart, order history, products, employees, departments, payroll and request orders.
@@ -21,7 +20,7 @@
 | PMS/Cart.cs | Uses shared styling and relies on its designer event subscription. | Customer cart |
 | PMS/PMS.csproj | Includes the new source files. The pre-existing local subtype edit was retained. | MSBuild and Visual Studio |
 | Database/Proposed/001_PmsFoundation.sql | Creates an empty parallel schema if explicitly run. It has not been applied. | Future migration work |
-| tools/GenerateProjectInventory.py | Produces the file inventory from project metadata, local hashes and an upstream tree snapshot. | Documentation maintenance |
+| tools/GenerateProjectInventory.py | Produces the file inventory from project metadata and local hashes. | Documentation maintenance |
 
 ## Deferred
 

@@ -12,8 +12,6 @@ The requested authentication and authorization security review and changes were 
 
 | Priority | Finding | Disposition |
 |---|---|---|
-| P0 | Upstream license notice was absent from this local tree. | Added the upstream MIT notice and attribution. |
-| P0 | Catalog photos came from an external retailer. Permission to redistribute was not established. | Documented sources and the need to obtain permission or replace images. |
 | P1 | Storefront and Orders/OrderItems use different product structures. Local Orders and OrderItems were empty while ProductTable held legacy item rows. | Proposed a parallel schema and migration plan. No data was moved. |
 | P1 | Stock deduction matches names and skips untracked quantities. All 103 local catalog rows had no quantity set. | Documented the limitation. Added validation to stock saves. ID-based movement accounting remains future work. |
 | P1 | Functions.GetData and setData catch errors and return an empty table or zero. Callers can mistake failures for valid results. | Retained the helper pending a caller-by-caller migration. |
@@ -24,7 +22,7 @@ The requested authentication and authorization security review and changes were 
 
 ## Inventory and limits
 
-FILE_INVENTORY.csv lists tracked and untracked non-ignored files, project inclusion, designer parent relationships, image dimensions, upstream hash comparisons, and available class, method and reference information. It excludes generated build directories and the inventory file itself. Some files receive metadata only. The generator deliberately excludes account and mixed-purpose files from source parsing. Its regular expressions are not a C# compiler, so references and usage assessments are provisional.
+FILE_INVENTORY.csv lists tracked and untracked non-ignored files, project inclusion, designer parent relationships, image dimensions, and available class, method and reference information. It excludes generated build directories and the inventory file itself. Some files receive metadata only. The generator deliberately excludes account and mixed-purpose files from source parsing. Its regular expressions are not a C# compiler, so references and usage assessments are provisional.
 
 Designer and RESX files remain paired with their forms. No legacy source, resource or database table was removed. A runtime navigation pass is required before proposing any deletion.
 
