@@ -13,7 +13,7 @@ BEGIN
 END;
 IF NOT EXISTS (SELECT 1 FROM dbo.StoreProfile WHERE Id=1)
     INSERT dbo.StoreProfile (Id,PhonePrimary,PhoneSecondary,Email)
-    VALUES (1,'01871726244','01805624266',N'sailhasan546em@gmail.com');
+    VALUES (1,'01871726244','01805624266',N'saifhasan546em@gmail.com');
 IF OBJECT_ID(N'dbo.SiteReviews', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.SiteReviews (

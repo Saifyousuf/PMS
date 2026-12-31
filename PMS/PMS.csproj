@@ -76,8 +76,15 @@
     </Compile>
     <Compile Include="AdminInventory.cs" />
     <Compile Include="Models\CatalogProduct.cs" />
+    <Compile Include="Models\IPriceCalculator.cs" />
+    <Compile Include="Models\OrderItem.cs" />
+    <Compile Include="Models\OrderSummary.cs" />
     <Compile Include="Models\CatalogSizeDisplay.cs" />
     <Compile Include="Data\CatalogReader.cs" />
+    <Compile Include="Data\CartRepository.cs" />
+    <Compile Include="Data\ICheckoutRepository.cs" />
+    <Compile Include="Data\CheckoutRepository.cs" />
+    <Compile Include="Models\CheckoutReceipt.cs" />
     <Compile Include="Controls\CatalogImageProvider.cs" />
     <Compile Include="Controls\CatalogCardPanel.cs">
       <SubType>Component</SubType>

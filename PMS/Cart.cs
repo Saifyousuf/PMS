@@ -15,15 +15,12 @@ namespace PMS
 {
     public partial class Cart : ModernForm
     {
-        //FUnctions from Functions class where I define the database
-        Functions con;
         private string selectedProductId;
         public Cart()
         {
             InitializeComponent();
             ConfigureDataGridView();
             deleteBtn.Text = "Remove one unit";
-            con = new Functions();
             showData();
         }
 
@@ -34,12 +31,7 @@ namespace PMS
         }
         private void showData()
         {
-            string Query = "SELECT MIN(pID) AS pID, pName AS [Product], CAST(price AS decimal(12,2)) AS [Unit price (BDT)], COUNT(*) AS [Qty], CAST(price AS decimal(12,2))*COUNT(*) AS [Subtotal (BDT)] FROM dbo.ProductTable WHERE username = @username AND pStatus = N'Cart' GROUP BY pName,price ORDER BY pName";
-            var parameters = new Dictionary<string, object>
-            {
-                {"@username", currentUsername }
-            };
-            cartList.DataSource = con.GetData(Query, parameters);
+            cartList.DataSource = CartRepository.Load(currentUsername);
         }
         private void cartList_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
@@ -51,17 +43,26 @@ namespace PMS
             }
         }
 
-        private void SumPrices()
+        private bool SumPrices()
         {
-            decimal sum = 0;
-            foreach (DataGridViewRow row in cartList.Rows)
+            try
             {
-                if (row.IsNewRow) continue;
-                object subtotal = row.Cells["Subtotal (BDT)"].Value;
-                if (subtotal == null || subtotal == DBNull.Value) continue;
-                sum += Convert.ToDecimal(subtotal);
+                var lines = new List<OrderItem>();
+                foreach (DataGridViewRow row in cartList.Rows)
+                {
+                    if (row.IsNewRow) continue;
+                    lines.Add(new OrderItem(Convert.ToString(row.Cells["Product"].Value),
+                        Convert.ToDecimal(row.Cells["Unit price (BDT)"].Value), Convert.ToInt32(row.Cells["Qty"].Value)));
+                }
+                var summary = new OrderSummary(lines);
+                MessageBox.Show("Cart total: BDT " + summary.Total.ToString("0.00"), "Cart total", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return true;
             }
-            MessageBox.Show("Cart total: BDT " + sum.ToString("0.00"), "Cart total", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            catch (Exception)
+            {
+                MessageBox.Show("Cart totals could not be calculated. Refresh the cart and try again.", "Cart unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
         }
 
         private void deleteBtn_Click(object sender, EventArgs e)
@@ -74,14 +75,7 @@ namespace PMS
                     return;
                 }
 
-                string Query = "DELETE FROM dbo.ProductTable WHERE pID = @pID AND username = @username AND pStatus = N'Cart'";
-                var parameters = new Dictionary<string, object>
-                {
-                    { "@pID", selectedProductId },
-                    { "@username", currentUsername }
-                };
-
-                if (con.setData(Query, parameters) != 1)
+                if (CartRepository.RemoveOne(selectedProductId, currentUsername) != 1)
                     throw new InvalidOperationException("The selected unit could not be removed.");
                 showData();
                 MessageBox.Show("One unit removed from the cart.", "Cart updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -104,7 +98,7 @@ namespace PMS
                 MessageBox.Show("Your cart is empty.", "Cart", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            SumPrices();
+            if (!SumPrices()) return;
             payment payment = new payment();
             this.Hide();
             payment.ShowDialog();

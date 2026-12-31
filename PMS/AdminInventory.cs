@@ -262,7 +262,30 @@ namespace PMS
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
             Controls.Add(root);
-            root.Controls.Add(StockUi.Label("Stock & analytics", 22, StockUi.Ink, true), 0, 0);
+            var header = StockUi.Table(3, 1);
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+            header.Controls.Add(StockUi.Label("Stock & analytics", 22, StockUi.Ink, true), 0, 0);
+            var print = StockUi.Button("Stock report");
+            print.Click += delegate
+            {
+                ReportPrinter.PreviewTable(this, "Inventory stock report", "Current stock view", grid.DataSource as DataTable);
+            };
+            header.Controls.Add(print, 1, 0);
+            var lowStock = StockUi.Button("Low stock report");
+            lowStock.Click += delegate
+            {
+                var table = grid.DataSource as DataTable;
+                if (table == null) { ReportPrinter.PreviewTable(this, "Low stock report", "", null); return; }
+                var filtered = table.Clone();
+                foreach (DataRow row in table.Rows)
+                    if (Convert.ToString(row["Status"]) == "Low stock" || Convert.ToString(row["Status"]) == "Out of stock")
+                        filtered.ImportRow(row);
+                ReportPrinter.PreviewTable(this, "Low stock report", "Low and out-of-stock products", filtered);
+            };
+            header.Controls.Add(lowStock, 2, 0);
+            root.Controls.Add(header, 0, 0);
             status = StockUi.Label("", 10, StockUi.Ink, true);
             status.Padding = new Padding(10, 0, 0, 0);
             status.BackColor = Color.FromArgb(215, 232, 242);
@@ -413,7 +436,7 @@ namespace PMS
             var nav = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false,
                 AutoScroll = true, BackColor = SidebarColor, Margin = Padding.Empty };
             sidebar.Controls.Add(nav, 0, 2);
-            string[] names = { "Overview", "Stock & analytics", "Products", "Employees", "Departments", "Payroll", "Reviews", "Contact inbox", "Store profile" };
+            string[] names = { "Overview", "Stock & analytics", "Expiry (Medicines)", "Sales (legacy)", "Products", "Employees", "Departments", "Payroll", "Reviews", "Contact inbox", "Store profile" };
             foreach (string name in names)
             {
                 var button = NavButton(name, name == "Overview");
@@ -492,6 +515,7 @@ namespace PMS
             else
             {
                 pending.Text = WorkspaceSection.Description(name);
+                if (name == "Expiry (Medicines)" || name == "Sales (legacy)") { section.LoadSection(name, null); return; }
                 section.LoadSection(name, delegate
                 {
                     if (actions.ContainsKey(name)) actions[name]();
@@ -539,6 +563,8 @@ namespace PMS
         private static readonly Dictionary<string, string> Queries = new Dictionary<string, string>
         {
             { "Stock & analytics", "SELECT pName AS [Product], StockQuantity AS [Quantity], ReorderLevel AS [Reorder level] FROM dbo.mProduct ORDER BY pName" },
+            { "Expiry (Medicines)", "SELECT MedicineName AS [Product], Category, ExpiryDate AS [Expiry date], Quantity, CASE WHEN ExpiryDate < CAST(GETDATE() AS date) THEN 'Expired' ELSE 'Due within 30 days' END AS [Status] FROM dbo.Medicines WHERE ExpiryDate IS NOT NULL AND ExpiryDate <= DATEADD(day, 30, CAST(GETDATE() AS date)) ORDER BY ExpiryDate, MedicineName" },
+            { "Sales (legacy)", "SELECT pName AS [Product], CAST(price AS decimal(12,2)) AS [Unit price (BDT)], pStatus AS [Status] FROM dbo.ProductTable WHERE pStatus=N'Order placed' ORDER BY pName" },
             { "Products", "SELECT pID AS [ID], pName AS [Product], Price AS [Price (BDT)], CatalogCategory AS [Category] FROM dbo.mProduct ORDER BY pName" },
             { "Employees", "SELECT FullName AS [Name], DepartmentId AS [Department ID], JoiningDate AS [Joined], DailySalary AS [Daily salary] FROM dbo.Employees WHERE IsActive=1 ORDER BY FullName" },
             { "Departments", "SELECT DepartmentId AS [ID], DepartmentName AS [Department] FROM dbo.Departments ORDER BY DepartmentName" },
@@ -553,6 +579,8 @@ namespace PMS
             switch (name)
             {
                 case "Stock & analytics": return "Monitor quantities and update reorder levels";
+                case "Expiry (Medicines)": return "Expired and upcoming 30-day entries from the separate Medicines table";
+                case "Sales (legacy)": return "Placed item rows from ProductTable · no order dates or grouping available";
                 case "Products": return "Browse the pharmacy catalog and manage products";
                 case "Employees": return "View active staff and open employee management";
                 case "Departments": return "View and manage pharmacy departments";
@@ -628,8 +656,8 @@ namespace PMS
             current = name;
             openAction = action;
             search.Clear();
-            open.Visible = action != null;
-            open.Text = name == "Contact inbox" ? "Open inbox" : name == "Store profile" ? "Edit profile" : "Open management";
+            open.Visible = action != null || name == "Expiry (Medicines)" || name == "Sales (legacy)";
+            open.Text = name == "Expiry (Medicines)" || name == "Sales (legacy)" ? "Print report" : name == "Contact inbox" ? "Open inbox" : name == "Store profile" ? "Edit profile" : "Open management";
             open.Click -= OpenClicked;
             open.Click += OpenClicked;
             RefreshData();
@@ -637,6 +665,16 @@ namespace PMS
 
         private void OpenClicked(object sender, EventArgs e)
         {
+            if (current == "Expiry (Medicines)")
+            {
+                ReportPrinter.PreviewTable(this, "Medicine expiry report", "Medicines table · expired and due within 30 days", grid.DataSource as DataTable);
+                return;
+            }
+            if (current == "Sales (legacy)")
+            {
+                ReportPrinter.PreviewTable(this, "Legacy sales report", "Placed item rows · ProductTable", grid.DataSource as DataTable, "Unit price (BDT)");
+                return;
+            }
             if (openAction != null) openAction();
         }
 

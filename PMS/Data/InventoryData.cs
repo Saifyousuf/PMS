@@ -81,7 +81,8 @@ namespace PMS
                 }
                 if (!id.HasValue || !quantity.HasValue)
                     throw new InvalidOperationException("Stock has not been set for " + entry.Key + ". Ask an administrator to enter its stock before ordering.");
-                if (quantity.Value < entry.Value)
+                var stock = new StockItem { Id = id.Value, Name = entry.Key, Quantity = quantity };
+                if (!stock.CanFulfill(entry.Value))
                     throw new InvalidOperationException("Not enough stock for " + entry.Key + ". Update your cart and try again.");
                 using (var update = new SqlCommand("UPDATE dbo.mProduct SET StockQuantity=StockQuantity-@count WHERE pID=@id", connection, transaction))
                 {

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -18,8 +17,14 @@ namespace PMS
         private Button printReceiptButton;
         private DataTable lastOrderItems;
         private string lastOrderReference;
-        public payment()
+        private decimal lastOrderTotal;
+        private readonly ICheckoutRepository checkoutRepository;
+        public payment() : this(new CheckoutRepository()) { }
+
+        internal payment(ICheckoutRepository checkoutRepository)
         {
+            if (checkoutRepository == null) throw new ArgumentNullException("checkoutRepository");
+            this.checkoutRepository = checkoutRepository;
             InitializeComponent();
             con = new Functions();
             panelCard.Visible = false;
@@ -106,7 +111,6 @@ namespace PMS
         {
             Home.ReturnToPrevious(this);
         }
-        string status = "Order placed";
         private void cardMakePaymentbtn_Click(object sender, EventArgs e)
         {
             try
@@ -155,46 +159,18 @@ namespace PMS
                 return;
             }
 
-            DataTable items = new DataTable();
-            using (SqlConnection connection = new SqlConnection(Database.ConnectionString))
+            CheckoutReceipt receipt = checkoutRepository.PlaceOrder(sessionManager.Username);
+            if (receipt == null)
             {
-                connection.Open();
-                using (SqlTransaction transaction = connection.BeginTransaction())
-                {
-                    using (SqlCommand select = new SqlCommand("SELECT pName AS [Product], CAST(price AS decimal(12,2)) AS [Unit price (BDT)] FROM dbo.ProductTable WHERE username=@username AND pStatus=N'Cart' ORDER BY pName", connection, transaction))
-                    {
-                        select.Parameters.Add("@username", SqlDbType.VarChar, 50).Value = sessionManager.Username;
-                        using (SqlDataReader reader = select.ExecuteReader())
-                            items.Load(reader);
-                    }
-                    if (items.Rows.Count == 0)
-                    {
-                        transaction.Rollback();
-                        MessageBox.Show("Your cart is empty or the order could not be saved.", "Order not placed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-
-                    InventoryData.DecrementForOrder(items, connection, transaction);
-
-                    using (SqlCommand update = new SqlCommand("UPDATE dbo.ProductTable SET pStatus=@status WHERE username=@username AND pStatus=N'Cart'", connection, transaction))
-                    {
-                        update.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = status;
-                        update.Parameters.Add("@username", SqlDbType.VarChar, 50).Value = sessionManager.Username;
-                        if (update.ExecuteNonQuery() < 1)
-                        {
-                            transaction.Rollback();
-                            MessageBox.Show("Your cart is empty or the order could not be saved.", "Order not placed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                            return;
-                        }
-                    }
-                    transaction.Commit();
-                }
+                MessageBox.Show("Your cart is empty or the order could not be saved.", "Order not placed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
 
-            lastOrderItems = items;
+            lastOrderItems = receipt.Items;
+            lastOrderTotal = receipt.Total;
             lastOrderReference = "Demo receipt " + DateTime.Now.ToString("yyyyMMdd-HHmmss");
             printReceiptButton.Visible = true;
-            MessageBox.Show("Order placed. This demo does not process real payments.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Order placed. Total: BDT " + lastOrderTotal.ToString("0.00") + ". This demo does not process real payments.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void categoriesBtn_Click(object sender, EventArgs e)

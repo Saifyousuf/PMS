@@ -12,4 +12,11 @@ namespace PMS
         }
     }
 
+    internal sealed class OfferPriceCalculator : IPriceCalculator
+    {
+        public decimal CalculateUnitPrice(decimal price, decimal? discountPercent)
+        {
+            return OfferPricing.Calculate(price, discountPercent);
+        }
+    }
 }

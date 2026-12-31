@@ -15,3 +15,9 @@ Database.ConnectionString reads the application configuration. Functions provide
 - Migrate one workflow at a time. Keep designer and resource dependencies intact.
 
 The existing project uses System.Data.SqlClient in most business code and references Microsoft.Data.SqlClient 8.0.0. The local package configuration was preserved. A provider migration needs an independent build and compatibility test.
+
+## Cart and checkout separation
+
+`StorefrontView` and `Cart` call `CartRepository` for cart reads and writes. The repository retains the legacy row format and price refresh behavior. `payment` calls `ICheckoutRepository`, with `CheckoutRepository` as its default implementation. The checkout repository owns the SQL transaction and calls `InventoryData` for stock deduction. It returns a `CheckoutReceipt` for display and print preview. The form retains navigation, messages and demo payment presentation.
+
+The checkout form accepts an `ICheckoutRepository` through an internal constructor so a test can supply another implementation. Other legacy forms still use `Functions` or direct SQL. No database migration is required for this separation.
