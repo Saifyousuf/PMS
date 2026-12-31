@@ -45,6 +45,8 @@ namespace PMS
         private Button adminSignInButton;
         private System.Windows.Forms.Label productSearchLink;
         private StorefrontView storefront;
+        private string initialCategory;
+        private bool initialOffers;
         private Button returnToStorefront;
         private bool adminSignInMode;
         private bool administratorExists;
@@ -86,6 +88,12 @@ namespace PMS
             Load += Home_Load;
         }
 
+        internal Home(string category, bool offers = false) : this()
+        {
+            initialCategory = category;
+            initialOffers = offers;
+        }
+
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
@@ -93,6 +101,8 @@ namespace PMS
             storefront.Navigate += StorefrontNavigate;
             Controls.Add(storefront);
             storefront.BringToFront();
+            if (initialOffers) storefront.ShowOffers();
+            else if (!String.IsNullOrEmpty(initialCategory)) storefront.ShowCategory(initialCategory);
             returnToStorefront = new Button
             {
                 Text = "Back to storefront", Size = new Size(160, 38),
@@ -128,11 +138,11 @@ namespace PMS
             else if (page == "Offers") storefront.ShowOffers();
             else if (page == "Location") label15_Click(this, EventArgs.Empty);
             else if (page == "Contacts") label13_Click(this, EventArgs.Empty);
-            else if (page == "Reviews") OpenInformationPage(new ReviewPage());
-            else if (page == "About") OpenInformationPage(new AboutPage());
+            else if (page == "Reviews") OpenModalPage(new ReviewPage());
+            else if (page == "About") OpenModalPage(new AboutPage());
         }
 
-        private void OpenInformationPage(Form page)
+        private void OpenModalPage(Form page)
         {
             stack.Push(this);
             Hide();
@@ -448,18 +458,12 @@ namespace PMS
 
         private void label13_Click(object sender, EventArgs e)
         {
-            Contacts cn = new Contacts();
-            Home.stack.Push(this);
-            this.Hide();
-            cn.ShowDialog();
+            OpenModalPage(new Contacts());
         }
 
         private void label17_Click(object sender, EventArgs e)
         { 
-            requestOrder ro = new requestOrder();
-            Home.stack.Push(this);
-            this.Hide();
-            ro.ShowDialog();
+            OpenModalPage(new requestOrder());
         }
 
         private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
@@ -478,10 +482,7 @@ namespace PMS
 
         private void label15_Click(object sender, EventArgs e)
         {
-            location lc = new location();
-            Home.stack.Push(this);
-            this.Hide();
-            lc.ShowDialog();
+            OpenModalPage(new location());
         }
 
         private void label18_MouseHover(object sender, EventArgs e)
@@ -601,10 +602,7 @@ namespace PMS
         {
             if (sessionManager.IsCustomer)
             {
-                Cart cart = new Cart();
-                Home.stack.Push(this);
-                this.Hide();
-                cart.ShowDialog();
+                OpenModalPage(new Cart());
             }
             else
             {

@@ -37,6 +37,66 @@ namespace PMS
             this.gender = gender;
             this.address = adress;
             con = new Functions();
+            button3.Click += delegate { panel4.Visible = true; panel4.BringToFront(); panel14.Visible = false; };
+            button7.Click += delegate { OpenCatalogCategory("Women's Care"); };
+            button8.Click += delegate { OpenCatalogCategory("Personal Care"); };
+            button9.Click += delegate { OpenCatalogCategory("Dental & Oral Care"); };
+            button10.Click += delegate { OpenCatalogCategory("Diabetic Care"); };
+            button12.Click += delegate { OpenCatalogCategory("Supplements & Vitamins"); };
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            panel3.BackColor = ModernTheme.Header;
+            panel1.BackColor = ModernTheme.Header;
+            label2.ForeColor = ModernTheme.HeaderText;
+            foreach (Label link in new[] { label18, label17, label16, label15, label13 })
+            {
+                link.BackColor = ModernTheme.Header;
+                link.ForeColor = ModernTheme.HeaderText;
+                link.MouseEnter += delegate { link.ForeColor = Color.FromArgb(118, 220, 224); };
+                link.MouseLeave += delegate { link.ForeColor = ModernTheme.HeaderText; };
+            }
+            panel2.BackColor = Color.White;
+            panel4.BackColor = Color.White;
+            panel5.BackColor = ModernTheme.Header;
+            ddMenu.BackColor = Color.White;
+            foreach (Button button in new[] { button3, button4, button5, button1 })
+            {
+                button.BackColor = ModernTheme.Primary;
+                button.ForeColor = Color.White;
+                button.FlatStyle = FlatStyle.Flat;
+                button.FlatAppearance.BorderSize = 0;
+                button.FlatAppearance.MouseOverBackColor = ModernTheme.PrimaryHover;
+            }
+            foreach (Button button in new[] { button6, button7, button8, button9, button10, button12, button13, button14, button15 })
+            {
+                button.BackColor = Color.White;
+                button.ForeColor = ModernTheme.Header;
+                button.FlatStyle = FlatStyle.Flat;
+                button.FlatAppearance.BorderSize = 1;
+                button.FlatAppearance.BorderColor = ModernTheme.Border;
+                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(218, 238, 248);
+            }
+        }
+
+        private void OpenCatalogCategory(string category, bool offers = false)
+        {
+            ddMenu.Visible = false;
+            OpenCustomerPage(new Home(category, offers));
+        }
+
+        private void OpenCustomerPage(Form page)
+        {
+            Home.stack.Push(this);
+            Hide();
+            try { using (page) page.ShowDialog(); }
+            finally
+            {
+                if (Home.stack.Count > 0 && Home.stack.Peek() == this) Home.stack.Pop();
+                if (!IsDisposed) Show();
+            }
         }
 
         
@@ -59,47 +119,27 @@ namespace PMS
         }
         private void label18_Click(object sender, EventArgs e)
         {
-            Home frm = new Home();
-            Home.stack.Push(this);
-            this.Hide();
-            frm.ShowDialog();
-            this.Show();
+            OpenCatalogCategory(null);
         }
 
         private void label17_Click(object sender, EventArgs e)
         {
-            requestOrder ro = new requestOrder();
-            Home.stack.Push(this);
-            this.Hide();
-            ro.ShowDialog();
-            this.Show();
+            OpenCustomerPage(new requestOrder());
         }
 
         private void label16_Click(object sender, EventArgs e)
         {
-            offer of = new offer();
-            Home.stack.Push(this);
-            this.Hide();
-            of.ShowDialog();
-            this.Show();
+            OpenCatalogCategory(null, true);
         }
 
         private void label15_Click(object sender, EventArgs e)
         {
-            location lc = new location();
-            Home.stack.Push(this);
-            this.Hide();
-            lc.ShowDialog();
-            this.Show();
+            OpenCustomerPage(new location());
         }
 
         private void label13_Click(object sender, EventArgs e)
         {
-            Contacts cn = new Contacts();
-            Home.stack.Push(this);
-            this.Hide();
-            cn.ShowDialog();
-            this.Show();
+            OpenCustomerPage(new Contacts());
         }
 
         
@@ -311,10 +351,7 @@ namespace PMS
         {
             if (sessionManager.IsCustomer)
             {
-                Cart cart = new Cart();
-                Home.stack.Push(this);
-                this.Hide();
-                cart.ShowDialog();
+                OpenCustomerPage(new Cart());
             }
             else
             {
@@ -329,43 +366,28 @@ namespace PMS
 
         private void button15_Click(object sender, EventArgs e)
         {
-            prescriptionMedicine pm = new prescriptionMedicine();
-            Home.stack.Push(this);
-            this.Hide();
-            pm.ShowDialog();
+            OpenCatalogCategory("Prescription Medicine");
         }
 
         private void button14_Click(object sender, EventArgs e)
         {
-            surgicalProduct sp = new surgicalProduct();
-            Home.stack.Push(this);
-            this.Hide();
-            sp.ShowDialog();
+            OpenCatalogCategory("Surgical Product");
         }
 
         private void button13_Click(object sender, EventArgs e)
         {
-            otcMedicine om = new otcMedicine();
-            Home.stack.Push(this);
-            this.Hide();
-            om.ShowDialog();
+            OpenCatalogCategory("OTC Medicine");
         }
 
         private void button6_Click(object sender, EventArgs e)
         {
-            babyCare bc = new babyCare();
-            Home.stack.Push(this);
-            this.Hide();
-            bc.ShowDialog();
+            OpenCatalogCategory("Baby Products");
         }
 
 
         private void button1_Click(object sender, EventArgs e)
         {
-            order or = new order();
-            Home.stack.Push(this);
-            this.Hide();
-            or.ShowDialog();
+            OpenCustomerPage(new order());
         }
     }
 }

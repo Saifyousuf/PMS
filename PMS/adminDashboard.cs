@@ -1,6 +1,7 @@
 using System;
 using System.Data.SqlClient;
 using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace PMS
@@ -80,14 +81,15 @@ namespace PMS
             };
             var inboxButton = new Button { Text = "Contact inbox", Cursor = Cursors.Hand };
             inboxButton.Click += delegate { using (var page = new ContactInbox()) page.ShowDialog(this); };
-            Action refreshReviews = delegate
+            Action refreshReviews = async delegate
             {
                 try
                 {
-                    int count = Convert.ToInt32(InformationData.Read("SELECT COUNT(*) AS Total FROM dbo.SiteReviews WHERE IsApproved=0").Rows[0][0]);
+                    int count = await Task.Run(() => Convert.ToInt32(InformationData.Read("SELECT COUNT(*) AS Total FROM dbo.SiteReviews WHERE IsApproved=0").Rows[0][0]));
+                    if (IsDisposed) return;
                     reviewsButton.Text = "Review management  (" + count + " pending)";
                 }
-                catch (Exception) { reviewsButton.Text = "Review management"; }
+                catch (Exception) { if (!IsDisposed) reviewsButton.Text = "Review management"; }
             };
             Shown += delegate { refreshReviews(); };
             reviewsButton.Click += delegate { refreshReviews(); };
@@ -278,29 +280,17 @@ namespace PMS
         }
         private void button3_Click(object sender, EventArgs e)
         {
-            Employee employee = new Employee();
-            Home.stack.Push(this);
-            this.Hide();
-            employee.ShowDialog();
-            this.Show();
+            OpenAdminPage(new Employee());
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
-            Department dpt = new Department();
-            Home.stack.Push(this);
-            this.Hide();
-            dpt.ShowDialog();
-            this.Show();
+            OpenAdminPage(new Department());
         }
 
         private void button7_Click(object sender, EventArgs e)
         {
-            salary sal = new salary();
-            Home.stack.Push(this);
-            this.Hide();
-            sal.ShowDialog();
-            this.Show();
+            OpenAdminPage(new salary());
         }
 
         private void label18_Click(object sender, EventArgs e)
@@ -369,10 +359,7 @@ namespace PMS
 
         private void manageProductBtn_Click(object sender, EventArgs e)
         {
-            manageProduct manageProduct = new manageProduct();
-            Home.stack.Push(this);
-            this.Hide();
-            manageProduct.ShowDialog();
+            OpenAdminPage(new manageProduct());
         }
 
         private void accountAccessButton_Click(object sender, EventArgs e)

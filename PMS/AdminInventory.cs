@@ -4,6 +4,7 @@ using System.Data;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace PMS
@@ -130,6 +131,7 @@ namespace PMS
         private readonly Label[] values = new Label[4];
         private readonly StockChart chart;
         private readonly Button preview;
+        private int refreshVersion;
         public event EventHandler OpenInventory;
 
         public AdminOverview()
@@ -194,13 +196,16 @@ namespace PMS
             root.Controls.Add(chartCard, 0, 3);
         }
 
-        public void RefreshData()
+        public async void RefreshData()
         {
+            int version = ++refreshVersion;
+            bool showSample = sample;
             preview.Text = sample ? "Return to live" : "Sample preview";
             try
             {
-                var items = InventoryData.Load();
-                if (sample)
+                var items = await Task.Run(() => InventoryData.Load());
+                if (IsDisposed || version != refreshVersion) return;
+                if (showSample)
                 {
                     int[] quantities = { 0, 2, 12, 4, 26, 18, 8, 35 };
                     for (int i = 0; i < items.Count; i++)
@@ -213,6 +218,7 @@ namespace PMS
             }
             catch (Exception error)
             {
+                if (IsDisposed || version != refreshVersion) return;
                 foreach (var value in values) value.Text = "—";
                 notice.BackColor = Color.FromArgb(255, 225, 228);
                 notice.Text = InventoryData.ErrorMessage(error);
@@ -536,16 +542,21 @@ namespace PMS
             return button;
         }
 
-        public void RefreshSummary()
+        private int summaryVersion;
+
+        public async void RefreshSummary()
         {
             overview.RefreshData();
             if (!overview.Visible) return;
+            int version = ++summaryVersion;
+            pending.Text = "Loading store activity...";
             try
             {
-                int count = Convert.ToInt32(InformationData.Read("SELECT COUNT(*) FROM dbo.SiteReviews WHERE IsApproved=0").Rows[0][0]);
+                int count = await Task.Run(() => Convert.ToInt32(InformationData.Read("SELECT COUNT(*) FROM dbo.SiteReviews WHERE IsApproved=0").Rows[0][0]));
+                if (IsDisposed || version != summaryVersion || !overview.Visible) return;
                 pending.Text = count + " reviews awaiting approval";
             }
-            catch (Exception) { pending.Text = "Live inventory and store activity"; }
+            catch (Exception) { if (!IsDisposed && version == summaryVersion && overview.Visible) pending.Text = "Store activity unavailable"; }
         }
     }
 }
@@ -559,6 +570,7 @@ namespace PMS
         private readonly Button open;
         private DataTable data;
         private string current;
+        private int refreshVersion;
 
         private static readonly Dictionary<string, string> Queries = new Dictionary<string, string>
         {
@@ -678,16 +690,28 @@ namespace PMS
             if (openAction != null) openAction();
         }
 
-        public void RefreshData()
+        public async void RefreshData()
         {
+            if (current == null) return;
+            int version = ++refreshVersion;
+            string query = Queries[current];
+            data = null;
+            grid.DataSource = null;
+            open.Enabled = false;
+            count.Text = "Loading records...";
             try
             {
-                data = InformationData.Read(Queries[current]);
+                DataTable loaded = await Task.Run(() => InformationData.Read(query));
+                if (IsDisposed || version != refreshVersion) return;
+                data = loaded;
+                open.Enabled = true;
                 Filter();
             }
             catch (Exception)
             {
+                if (IsDisposed || version != refreshVersion) return;
                 data = null;
+                open.Enabled = openAction != null;
                 grid.DataSource = null;
                 count.Text = "Unable to load this section. Check the database connection.";
             }

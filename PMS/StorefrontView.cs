@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace PMS
@@ -27,6 +28,14 @@ namespace PMS
         private readonly List<CatalogProduct> catalog = new List<CatalogProduct>();
         private readonly List<Button> categoryButtons = new List<Button>();
         private readonly Dictionary<string, Button> navigationButtons = new Dictionary<string, Button>();
+        private const int PageSize = 18;
+        private readonly Timer searchTimer = new Timer { Interval = 300 };
+        private Button previousPage;
+        private Button nextPage;
+        private Label pageLabel;
+        private int pageIndex;
+        private int loadVersion;
+        private bool changingSearchHint;
         private string category = "All products";
         private bool offersOnly;
         private static readonly string[] Categories =
@@ -68,11 +77,11 @@ namespace PMS
             search.ForeColor = Muted;
             search.Enter += delegate
             {
-                if (search.Text == searchHint) { search.Clear(); search.ForeColor = Ink; }
+                if (search.Text == searchHint) { SetSearchText(""); search.ForeColor = Ink; }
             };
             search.Leave += delegate
             {
-                if (String.IsNullOrWhiteSpace(search.Text)) { search.Text = searchHint; search.ForeColor = Muted; }
+                if (String.IsNullOrWhiteSpace(search.Text)) { SetSearchText(searchHint); search.ForeColor = Muted; }
             };
             header.Controls.Add(search, 1, 0);
             var account = ActionButton(sessionManager.IsLoggedIn ? "Dashboard" : "Sign in", Blue);
@@ -121,19 +130,23 @@ namespace PMS
                 button.TextAlign = ContentAlignment.MiddleLeft;
                 button.Padding = new Padding(9, 0, 0, 0);
                 button.ForeColor = Ink;
+                button.AutoEllipsis = true;
+                if (name.Length > 18) button.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+                productTips.SetToolTip(button, name);
                 button.Tag = name;
                 button.Click += delegate { SelectCategory(name); };
                 categoryButtons.Add(button);
                 sidebar.Controls.Add(button);
             }
 
-            var main = Table(1, 5);
+            var main = Table(1, 6);
             main.Padding = new Padding(14, 10, 14, 8);
             main.RowStyles.Add(new RowStyle(SizeType.Absolute, 116));
             main.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
             main.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
             main.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             main.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            main.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             body.Controls.Add(main, 1, 0);
             main.Controls.Add(new HealthBanner { Dock = DockStyle.Fill, Margin = new Padding(2, 2, 2, 4) }, 0, 0);
             main.Controls.Add(Caption("Shop by category", 15, Ink, true), 0, 1);
@@ -171,9 +184,34 @@ namespace PMS
                 BackColor = Background, Padding = new Padding(0, 2, 0, 0)
             };
             main.Controls.Add(products, 0, 4);
+            var paging = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = Background };
+            previousPage = ActionButton("Previous", Blue);
+            nextPage = ActionButton("Next", Blue);
+            foreach (Button button in new[] { previousPage, nextPage })
+            {
+                button.Dock = DockStyle.None;
+                button.Size = new Size(95, 32);
+                paging.Controls.Add(button);
+            }
+            pageLabel = Caption("", 9, Muted, false);
+            pageLabel.Dock = DockStyle.None;
+            pageLabel.Size = new Size(105, 32);
+            paging.Controls.Add(pageLabel);
+            previousPage.Click += delegate { if (pageIndex > 0) { pageIndex--; Render(); } };
+            nextPage.Click += delegate { pageIndex++; Render(); };
+            main.Controls.Add(paging, 0, 5);
             products.Resize += delegate { ResizeProductCards(); };
-            search.TextChanged += delegate { category = "All products"; Render(); };
-            search.KeyDown += delegate(object sender, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { Render(); e.SuppressKeyPress = true; } };
+            searchTimer.Tick += delegate { searchTimer.Stop(); Render(); };
+            search.TextChanged += delegate
+            {
+                if (changingSearchHint) return;
+                category = "All products";
+                offersOnly = false;
+                pageIndex = 0;
+                searchTimer.Stop();
+                searchTimer.Start();
+            };
+            search.KeyDown += delegate(object sender, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { searchTimer.Stop(); Render(); e.SuppressKeyPress = true; } };
             LoadCatalog();
         }
 
@@ -227,38 +265,59 @@ namespace PMS
 
         public void ShowOffers()
         {
-            search.Clear();
+            SetSearchText("");
+            searchTimer.Stop();
             offersOnly = true;
             category = "All products";
-            LoadCatalog();
+            pageIndex = 0;
+            Render();
         }
 
         private void Reset()
         {
             offersOnly = false;
-            search.Clear();
+            SetSearchText("");
+            searchTimer.Stop();
             SelectCategory("All products");
-            LoadCatalog();
+        }
+
+        public void ShowCategory(string value)
+        {
+            SelectCategory(value);
         }
 
         private void SelectCategory(string value)
         {
+            SetSearchText("");
             offersOnly = false;
             category = value;
+            pageIndex = 0;
+            searchTimer.Stop();
             Render();
         }
 
-        private void LoadCatalog()
+        private void SetSearchText(string value)
         {
+            changingSearchHint = true;
+            try { search.Text = value; }
+            finally { changingSearchHint = false; }
+        }
+
+        private async void LoadCatalog()
+        {
+            int version = ++loadVersion;
+            status.Text = "Loading products...";
             try
             {
-                var loaded = CatalogReader.Load();
+                var loaded = await Task.Run(() => CatalogReader.Load());
+                if (IsDisposed || Disposing || version != loadVersion) return;
                 catalog.Clear();
                 catalog.AddRange(loaded);
                 Render();
             }
             catch (Exception)
             {
+                if (IsDisposed || Disposing || version != loadVersion) return;
                 catalog.Clear();
                 foreach (Control control in products.Controls.Cast<Control>().ToArray()) control.Dispose();
                 status.Text = "Catalog unavailable";
@@ -290,9 +349,17 @@ namespace PMS
                     .OrderBy(p => p.Index).Select(p => p.Product).ToList();
             products.SuspendLayout();
             foreach (Control control in products.Controls.Cast<Control>().ToArray()) control.Dispose();
-            foreach (var product in matches) products.Controls.Add(ProductCard(product));
+            int pageCount = Math.Max(1, (matches.Count + PageSize - 1) / PageSize);
+            pageIndex = Math.Max(0, Math.Min(pageIndex, pageCount - 1));
+            foreach (var product in matches.Skip(pageIndex * PageSize).Take(PageSize)) products.Controls.Add(ProductCard(product));
             ResizeProductCards();
             products.ResumeLayout();
+            products.AutoScrollPosition = Point.Empty;
+            previousPage.Enabled = pageIndex > 0;
+            nextPage.Enabled = pageIndex < pageCount - 1;
+            foreach (Button button in new[] { previousPage, nextPage })
+                button.BackColor = button.Enabled ? Blue : Surface;
+            pageLabel.Text = "Page " + (pageIndex + 1) + " of " + pageCount;
             resultTitle.Text = offersOnly ? "Special offers" : category == "All products" ? "Featured products" : category;
             status.Text = matches.Count + " products";
         }
@@ -401,6 +468,7 @@ namespace PMS
             if (disposing)
             {
                 catalogImages.Dispose();
+                searchTimer.Dispose();
                 productTips.Dispose();
                 foreach (var icon in icons) icon.Dispose();
                 icons.Clear();

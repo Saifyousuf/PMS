@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace PMS
@@ -154,12 +155,19 @@ namespace PMS
     {
         public Contacts() : base("Contact SINDROM", "Contact details and customer messages", true)
         {
-            StoreDetails profile;
-            try { profile = InformationData.Profile(); }
-            catch (Exception) { profile = new StoreDetails(); }
             var details = Card(135);
             details.Controls.Add(Heading("Get in touch", 18, 14));
-            details.Controls.Add(Copy("Call  " + profile.Phone1 + "   /   " + profile.Phone2 + "\nEmail  " + profile.Email, 18, 52, 620, 65));
+            var contactDetails = Copy("Loading contact details...", 18, 52, 620, 65);
+            details.Controls.Add(contactDetails);
+            Shown += async delegate
+            {
+                try
+                {
+                    StoreDetails profile = await Task.Run(() => InformationData.Profile());
+                    if (!IsDisposed) contactDetails.Text = "Call  " + profile.Phone1 + "   /   " + profile.Phone2 + "\nEmail  " + profile.Email;
+                }
+                catch (Exception) { if (!IsDisposed) contactDetails.Text = "Contact details are currently unavailable."; }
+            };
             var form = Card(360);
             form.Controls.Add(Heading("Send a message", 18, 12));
             var name = Field(form, "Your name", 48, 50);
@@ -189,23 +197,30 @@ namespace PMS
     {
         public location() : base("Store location", "Find the SINDROM branch", true)
         {
-            StoreDetails profile;
-            try { profile = InformationData.Profile(); }
-            catch (Exception) { profile = new StoreDetails(); }
             var card = Card(125);
             card.Controls.Add(Heading("Branch address", 18, 14));
-            card.Controls.Add(Copy(String.IsNullOrWhiteSpace(profile.Address) ? "Address has not been configured. An administrator can add it in Store profile." : profile.Address,
-                18, 52, 640, 65));
+            var address = Copy("Loading branch address...", 18, 52, 640, 65);
+            card.Controls.Add(address);
             var photo = Card(310);
-            Image image = null;
-            try { image = InformationData.PhotoImage(profile.Photo); } catch (Exception) { }
-            if (image != null)
+            var illustration = new BranchIllustration { Dock = DockStyle.Fill };
+            photo.Controls.Add(illustration);
+            Shown += async delegate
             {
-                var picture = new PictureBox { Image = image, SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Fill };
-                photo.Controls.Add(picture);
-                picture.Disposed += delegate { image.Dispose(); };
-            }
-            else photo.Controls.Add(new BranchIllustration { Dock = DockStyle.Fill });
+                try
+                {
+                    StoreDetails profile = await Task.Run(() => InformationData.Profile());
+                    if (IsDisposed) return;
+                    address.Text = String.IsNullOrWhiteSpace(profile.Address) ? "Address has not been configured. An administrator can add it in Store profile." : profile.Address;
+                    Image image = InformationData.PhotoImage(profile.Photo);
+                    if (image == null) return;
+                    photo.Controls.Remove(illustration);
+                    illustration.Dispose();
+                    var picture = new PictureBox { Image = image, SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Fill };
+                    photo.Controls.Add(picture);
+                    picture.Disposed += delegate { image.Dispose(); };
+                }
+                catch (Exception) { if (!IsDisposed) address.Text = "Branch details are currently unavailable."; }
+            };
         }
     }
 
@@ -269,16 +284,20 @@ namespace PMS
             list.Controls.Add(Heading("Published reviews", 18, 12));
             var entries = new ListBox { Location = new Point(18, 52), Width = 600, Height = 245, HorizontalScrollbar = true, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             list.Controls.Add(entries);
-            Action refresh = delegate
+            Action refresh = async delegate
             {
                 entries.Items.Clear();
+                entries.Items.Add("Loading reviews...");
                 try
                 {
-                    foreach (DataRow row in InformationData.Read("SELECT TOP 100 DisplayName,Rating,Comment FROM dbo.SiteReviews WHERE IsApproved=1 ORDER BY CreatedAt DESC").Rows)
+                    DataTable rows = await Task.Run(() => InformationData.Read("SELECT TOP 100 DisplayName,Rating,Comment FROM dbo.SiteReviews WHERE IsApproved=1 ORDER BY CreatedAt DESC"));
+                    if (IsDisposed) return;
+                    entries.Items.Clear();
+                    foreach (DataRow row in rows.Rows)
                         entries.Items.Add(row["DisplayName"] + "  |  " + row["Rating"] + "/5  |  " + Convert.ToString(row["Comment"]).Replace("\n", " "));
                     if (entries.Items.Count == 0) entries.Items.Add("No published reviews yet.");
                 }
-                catch (Exception ex) { InformationData.Error(this, ex); }
+                catch (Exception) { if (!IsDisposed) { entries.Items.Clear(); entries.Items.Add("Reviews are currently unavailable."); } }
             };
             submit.Click += delegate
             {
@@ -295,7 +314,7 @@ namespace PMS
                 }
                 catch (Exception ex) { InformationData.Error(this, ex); }
             };
-            refresh();
+            Shown += delegate { refresh(); };
         }
     }
 }

@@ -21,12 +21,7 @@ namespace PMS
             ConfigureDataGridView();
             //Set the Initial text
             //Set the color silver as the texts are invisible
-            textBox1.Text = "Napa Extra";
-            textBox1.ForeColor = Color.Silver;
-            textBox2.Text = "5 MG";
-            textBox2.ForeColor = Color.Silver;
             textBox3.Text = "1";
-            textBox3.ForeColor = Color.Silver;
         }
 
         private void textBox1_TextChanged(object sender, EventArgs e)
@@ -41,33 +36,20 @@ namespace PMS
         }
         private void button1_Click(object sender, EventArgs e)
         {
-            panel5.Visible = true;
-            // Get the text from the TextBoxes
-            string Text1 = textBox1.Text;
-            string Text2 = textBox2.Text;
-            string Text3 = textBox3.Text;
-
-            
-            if (!string.IsNullOrEmpty(Text1) && !string.IsNullOrEmpty(Text2) && !string.IsNullOrEmpty(Text3))
+            string name = textBox1.Text.Trim();
+            string strength = textBox2.Text.Trim();
+            int quantity;
+            if (name.Length == 0 || strength.Length == 0 || !Int32.TryParse(textBox3.Text, out quantity) || quantity < 1)
             {
-                panel5.Visible = true;
-
-                productsGridView.Rows.Add(Text1, Text2, Text3);
-
-                // Clear TextBoxes after adding
-                textBox1.Clear();
-                textBox2.Clear();
-                textBox3.Clear();
-
-                // Reset TextBox placeholders
-                textBox1.Text = "Napa Extra";
-                textBox1.ForeColor = Color.Silver;
-                textBox2.Text = "5 MG";
-                textBox2.ForeColor = Color.Silver;
-                textBox3.Text = "1";
-                textBox3.ForeColor = Color.Silver;
-                
+                MessageBox.Show(this, "Enter a product name, strength and a positive whole-number quantity.", "Product details", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
+            productsGridView.Rows.Add(name, strength, quantity);
+            panel5.Visible = true;
+            textBox1.Clear();
+            textBox2.Clear();
+            textBox3.Text = "1";
+            textBox1.Focus();
         }
         private void ConfigureDataGridView()
         {
@@ -173,19 +155,16 @@ namespace PMS
         //Fix the textboxes as empty and set color silver to black
         private void textBox1_Enter(object sender, EventArgs e)
         {
-            textBox1.Text = string.Empty;
             textBox1.ForeColor = Color.Black;
         }
 
         private void textBox2_Enter(object sender, EventArgs e)
         {
-            textBox2.Text = string.Empty;
             textBox2.ForeColor = Color.Black;
         }
 
         private void textBox3_Enter(object sender, EventArgs e)
         {
-            textBox3.Text = string.Empty;
             textBox3.ForeColor = Color.Black;
         }
 

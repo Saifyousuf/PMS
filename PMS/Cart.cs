@@ -16,13 +16,14 @@ namespace PMS
     public partial class Cart : ModernForm
     {
         private string selectedProductId;
+        private int loadVersion;
         public Cart()
         {
             InitializeComponent();
             ConfigureDataGridView();
             deleteBtn.Text = "Remove one unit";
             cartList.SelectionChanged += delegate { UpdateSelection(); };
-            showData();
+            Shown += delegate { showData(); };
         }
 
         string currentUsername = sessionManager.Username;
@@ -30,9 +31,25 @@ namespace PMS
         {
             BusinessGridStyle.Apply(cartList);
         }
-        private void showData()
+        private async void showData()
         {
-            cartList.DataSource = CartRepository.Load(currentUsername);
+            int version = ++loadVersion;
+            string username = currentUsername;
+            orderBtn.Enabled = false;
+            deleteBtn.Enabled = false;
+            try
+            {
+                DataTable items = await Task.Run(() => CartRepository.Load(username));
+                if (IsDisposed || version != loadVersion) return;
+                cartList.DataSource = items;
+                orderBtn.Enabled = items.Rows.Count > 0;
+                deleteBtn.Enabled = items.Rows.Count > 0;
+            }
+            catch (Exception)
+            {
+                if (!IsDisposed && version == loadVersion)
+                    MessageBox.Show(this, "The cart could not be loaded. Reopen it and try again.", "Cart unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
         private void cartList_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {

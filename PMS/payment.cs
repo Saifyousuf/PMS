@@ -19,6 +19,7 @@ namespace PMS
         private DataTable lastOrderItems;
         private string lastOrderReference;
         private decimal lastOrderTotal;
+        private bool orderInProgress;
         private readonly ICheckoutRepository checkoutRepository;
         public payment() : this(new CheckoutRepository()) { }
 
@@ -27,6 +28,7 @@ namespace PMS
             if (checkoutRepository == null) throw new ArgumentNullException("checkoutRepository");
             this.checkoutRepository = checkoutRepository;
             InitializeComponent();
+            FormClosing += delegate(object sender, FormClosingEventArgs e) { if (orderInProgress) e.Cancel = true; };
             con = new Functions();
             panelCard.Visible = false;
             mobileBankingPanel.Visible = false;
@@ -126,11 +128,15 @@ namespace PMS
             }
         }
 
-        private void PlaceOrder()
+        private async void PlaceOrder()
         {
+            if (orderInProgress) return;
+            orderInProgress = true;
+            demoOrderButton.Enabled = false;
+            demoOrderButton.Text = "Placing order...";
             try
             {
-                PlaceOrderCore();
+                await PlaceOrderCore();
             }
             catch (InvalidOperationException ex)
             {
@@ -140,9 +146,18 @@ namespace PMS
             {
                 MessageBox.Show(this, "The order could not be confirmed. Check your order history before trying again.", "Order unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+            finally
+            {
+                orderInProgress = false;
+                if (!IsDisposed && lastOrderItems == null)
+                {
+                    demoOrderButton.Text = "Place demo order";
+                    demoOrderButton.Enabled = true;
+                }
+            }
         }
 
-        private void PlaceOrderCore()
+        private async Task PlaceOrderCore()
         {
             if (!sessionManager.IsCustomer || String.IsNullOrWhiteSpace(sessionManager.Username))
             {
@@ -150,7 +165,9 @@ namespace PMS
                 return;
             }
 
-            CheckoutReceipt receipt = checkoutRepository.PlaceOrder(sessionManager.Username);
+            string username = sessionManager.Username;
+            CheckoutReceipt receipt = await Task.Run(() => checkoutRepository.PlaceOrder(username));
+            if (IsDisposed) return;
             if (receipt == null)
             {
                 MessageBox.Show("Your cart is empty or the order could not be saved.", "Order not placed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -161,6 +178,7 @@ namespace PMS
             lastOrderTotal = receipt.Total;
             lastOrderReference = "Demo receipt " + DateTime.Now.ToString("yyyyMMdd-HHmmss");
             demoOrderButton.Enabled = false;
+            demoOrderButton.Text = "Order placed";
             printReceiptButton.Visible = true;
             MessageBox.Show("Order placed. Total: BDT " + lastOrderTotal.ToString("0.00") + ". This demo does not process real payments.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }

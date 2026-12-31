@@ -29,25 +29,19 @@ namespace PMS
 
         private void Splash_Load(object sender, EventArgs e)
         {
-            timer1.Interval = 10;//ms
+            timer1.Interval = 50;
             timer1.Start();
         }
 
         private void timer1_Tick(object sender, EventArgs e)
         {
-            if(progressBar1.Value<100)
+            timer1.Stop();
+            using (Home frm = new Home())
             {
-                //0 +1 = 1 , 1+1 = 2......100
-                progressBar1.Value += 1;
-            }
-            else
-            {
-                timer1.Stop();
-                Home frm = new Home();
-                this.Hide();
+                Hide();
                 frm.ShowDialog();
-                this.Close();
             }
+            Close();
         }
     }
 }
