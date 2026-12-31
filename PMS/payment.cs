@@ -133,6 +133,22 @@ namespace PMS
 
         private void PlaceOrder()
         {
+            try
+            {
+                PlaceOrderCore();
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Order not placed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(this, "The order could not be confirmed. Check your order history before trying again.", "Order unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void PlaceOrderCore()
+        {
             if (!sessionManager.IsCustomer || String.IsNullOrWhiteSpace(sessionManager.Username))
             {
                 MessageBox.Show("Please sign in before placing an order.", "Sign-in required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -176,7 +192,7 @@ namespace PMS
             }
 
             lastOrderItems = items;
-            lastOrderReference = "SINDROM-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            lastOrderReference = "Demo receipt " + DateTime.Now.ToString("yyyyMMdd-HHmmss");
             printReceiptButton.Visible = true;
             MessageBox.Show("Order placed. This demo does not process real payments.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }

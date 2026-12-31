@@ -16,4 +16,4 @@ Store profile updates branch details and the location image. Reviews opens moder
 
 ## Limits
 
-Untracked stock has no quantity until entered. The existing order flow stores legacy item rows and matches stock by product name. The proposed parallel schema is not active. Checkout is a demonstration and does not connect to a payment gateway.
+Untracked stock has no quantity until an administrator enters it in Stock & analytics. Checkout stops if a product is missing, ambiguous, or has no stock quantity. The existing order flow still stores legacy item rows and matches stock by product name. The proposed parallel schema is not active. Checkout is a demonstration and does not connect to a payment gateway. Enter verified stock quantities and pack sizes in the administration workspace before using the catalog for orders. Product images without a configured key use a placeholder.

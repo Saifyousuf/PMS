@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 
 namespace PMS
 {
@@ -12,12 +13,19 @@ namespace PMS
         public Image Get(string imageKey)
         {
             if (String.IsNullOrWhiteSpace(imageKey)) return null;
-            string key = Path.GetFileName(imageKey);
+            string key = Path.GetFileNameWithoutExtension(imageKey);
             Image image;
             if (cache.TryGetValue(key, out image)) return image;
             string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Products", key + ".jpg");
             if (!File.Exists(path)) return null;
-            using (var source = Image.FromFile(path)) image = new Bitmap(source);
+            try
+            {
+                using (var source = Image.FromFile(path)) image = new Bitmap(source);
+            }
+            catch (Exception error) when (error is IOException || error is ArgumentException || error is ExternalException)
+            {
+                return null;
+            }
             cache.Add(key, image);
             return image;
         }

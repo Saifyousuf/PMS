@@ -55,7 +55,8 @@ namespace PMS
             foreach (DataRow row in order.Rows)
             {
                 string name = Convert.ToString(row["Product"]);
-                if (String.IsNullOrWhiteSpace(name)) continue;
+                if (String.IsNullOrWhiteSpace(name))
+                    throw new InvalidOperationException("A cart item has no product name. Remove it and try again.");
                 int count;
                 counts.TryGetValue(name, out count);
                 counts[name] = count + 1;
@@ -70,14 +71,16 @@ namespace PMS
                     select.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = entry.Key;
                     using (var reader = select.ExecuteReader())
                     {
-                        if (!reader.Read()) continue;
+                        if (!reader.Read())
+                            throw new InvalidOperationException("A cart product is no longer in the catalog. Remove it and try again.");
                         if (reader[0] != DBNull.Value) id = Convert.ToInt32(reader[0]);
                         if (reader[1] != DBNull.Value) quantity = Convert.ToInt32(reader[1]);
                         if (reader.Read())
                             throw new InvalidOperationException("Multiple catalog products match " + entry.Key + ". Ask an administrator to review the catalog.");
                     }
                 }
-                if (!id.HasValue || !quantity.HasValue) continue;
+                if (!id.HasValue || !quantity.HasValue)
+                    throw new InvalidOperationException("Stock has not been set for " + entry.Key + ". Ask an administrator to enter its stock before ordering.");
                 if (quantity.Value < entry.Value)
                     throw new InvalidOperationException("Not enough stock for " + entry.Key + ". Update your cart and try again.");
                 using (var update = new SqlCommand("UPDATE dbo.mProduct SET StockQuantity=StockQuantity-@count WHERE pID=@id", connection, transaction))

@@ -56,8 +56,10 @@ namespace PMS
             decimal sum = 0;
             foreach (DataGridViewRow row in cartList.Rows)
             {
-                if (row.IsNewRow || row.Cells[4].Value == null || row.Cells[4].Value == DBNull.Value) continue;
-                sum += Convert.ToDecimal(row.Cells[4].Value);
+                if (row.IsNewRow) continue;
+                object subtotal = row.Cells["Subtotal (BDT)"].Value;
+                if (subtotal == null || subtotal == DBNull.Value) continue;
+                sum += Convert.ToDecimal(subtotal);
             }
             MessageBox.Show("Cart total: BDT " + sum.ToString("0.00"), "Cart total", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
@@ -97,6 +99,11 @@ namespace PMS
 
         private void orderBtn_Click(object sender, EventArgs e)
         {
+            if (cartList.Rows.Cast<DataGridViewRow>().All(row => row.IsNewRow))
+            {
+                MessageBox.Show("Your cart is empty.", "Cart", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             SumPrices();
             payment payment = new payment();
             this.Hide();

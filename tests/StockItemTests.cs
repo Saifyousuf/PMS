@@ -40,6 +40,8 @@ class StockItemTests
         sizeCheck("Syrup 100 ML", null, "Strength / volume: 100 ML");
         sizeCheck("Tablet 500 MG", "10 tablets", "Pack: 10 tablets");
         sizeCheck("ACE 500 Tab", null, "Pack size not set");
+        sizeCheck("WHISPER MAXI NIGHT 15 pcs Toiletries", null, "Pack: 15 pcs");
+        sizeCheck("WRIST SPLINT SIZE: S-M-L-XL-XXL SURGICAL", null, "Available sizes: S-M-L-XL-XXL");
         Console.WriteLine(passed + " stock, pricing and catalog size tests passed.");
         return 0;
     }

@@ -23,6 +23,7 @@ namespace PMS
         private readonly Label resultTitle;
         private readonly Label status;
         private readonly CatalogImageProvider catalogImages = new CatalogImageProvider();
+        private readonly ToolTip productTips = new ToolTip();
         private readonly List<Image> icons = new List<Image>();
         private readonly List<CatalogProduct> catalog = new List<CatalogProduct>();
         private readonly List<Button> categoryButtons = new List<Button>();
@@ -314,8 +315,15 @@ namespace PMS
             card.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
             card.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             card.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var picture = new PictureBox { Dock = DockStyle.Fill, BackColor = Color.White, SizeMode = PictureBoxSizeMode.Zoom, Image = catalogImages.Get(product.ImageKey) };
-            card.Controls.Add(picture, 0, 0);
+            var imageArea = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(3) };
+            var picture = new PictureBox { BackColor = Color.White, SizeMode = PictureBoxSizeMode.Zoom, Image = catalogImages.Get(product.ImageKey) };
+            imageArea.Controls.Add(picture);
+            imageArea.Resize += delegate
+            {
+                int side = Math.Max(1, Math.Min(imageArea.ClientSize.Height, imageArea.ClientSize.Width) - 8);
+                picture.Bounds = new Rectangle((imageArea.ClientSize.Width - side) / 2, (imageArea.ClientSize.Height - side) / 2, side, side);
+            };
+            card.Controls.Add(imageArea, 0, 0);
             if (picture.Image == null)
             {
                 var mark = Caption("SINDROM", 14, Blue, true);
@@ -326,11 +334,13 @@ namespace PMS
             {
                 var badge = new Label { Text = "Save " + product.Discount.Value.ToString("0.##") + "%", AutoSize = true,
                     BackColor = Color.FromArgb(0, 119, 126), ForeColor = Color.White, Padding = new Padding(4),
-                    Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(125, 2) };
-                picture.Controls.Add(badge);
+                    Location = new Point(2, 2) };
+                imageArea.Controls.Add(badge);
                 badge.BringToFront();
             }
             var name = Caption(product.Name, 10, Ink, true);
+            name.AutoEllipsis = true;
+            productTips.SetToolTip(name, product.Name);
             card.Controls.Add(name, 0, 1);
             card.Controls.Add(Caption(CatalogSizeDisplay.Describe(product.Name, product.PackSize), 9, Muted, false), 0, 2);
             var prices = Table(1, 2);
@@ -422,6 +432,7 @@ namespace PMS
             if (disposing)
             {
                 catalogImages.Dispose();
+                productTips.Dispose();
                 foreach (var icon in icons) icon.Dispose();
                 icons.Clear();
             }
