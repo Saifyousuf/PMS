@@ -21,6 +21,7 @@ namespace PMS
             InitializeComponent();
             ConfigureDataGridView();
             deleteBtn.Text = "Remove one unit";
+            cartList.SelectionChanged += delegate { UpdateSelection(); };
             showData();
         }
 
@@ -41,6 +42,13 @@ namespace PMS
                 if (!selectedRow.IsNewRow && selectedRow.Cells["pID"].Value != null)
                     selectedProductId = Convert.ToString(selectedRow.Cells["pID"].Value);
             }
+        }
+
+        private void UpdateSelection()
+        {
+            selectedProductId = null;
+            if (cartList.CurrentRow != null && !cartList.CurrentRow.IsNewRow && cartList.CurrentRow.Cells["pID"].Value != null)
+                selectedProductId = Convert.ToString(cartList.CurrentRow.Cells["pID"].Value);
         }
 
         private bool SumPrices()
@@ -99,9 +107,19 @@ namespace PMS
                 return;
             }
             if (!SumPrices()) return;
-            payment payment = new payment();
-            this.Hide();
-            payment.ShowDialog();
+            using (payment checkout = new payment())
+            {
+                Hide();
+                try { checkout.ShowDialog(); }
+                finally
+                {
+                    if (!IsDisposed)
+                    {
+                        showData();
+                        Show();
+                    }
+                }
+            }
         }
 
         private void categoriesBtn_Click(object sender, EventArgs e)

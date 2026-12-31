@@ -26,6 +26,7 @@ namespace PMS
         private readonly List<Image> icons = new List<Image>();
         private readonly List<CatalogProduct> catalog = new List<CatalogProduct>();
         private readonly List<Button> categoryButtons = new List<Button>();
+        private readonly Dictionary<string, Button> navigationButtons = new Dictionary<string, Button>();
         private string category = "All products";
         private bool offersOnly;
         private static readonly string[] Categories =
@@ -90,6 +91,7 @@ namespace PMS
                 button.Size = new Size(text == "Request order" ? 130 : 100, 33);
                 button.Margin = new Padding(2, 1, 8, 1);
                 if (text != "Home") button.ForeColor = Ink;
+                navigationButtons.Add(text, button);
                 button.Click += delegate { if (text == "Home") Reset(); else if (text == "Offers") ShowOffers(); else Go(text); };
                 nav.Controls.Add(button);
             }
@@ -225,9 +227,9 @@ namespace PMS
 
         public void ShowOffers()
         {
+            search.Clear();
             offersOnly = true;
             category = "All products";
-            search.Clear();
             LoadCatalog();
         }
 
@@ -267,6 +269,13 @@ namespace PMS
         private void Render()
         {
             if (products == null) return;
+            foreach (var entry in navigationButtons)
+            {
+                if (entry.Key != "Home" && entry.Key != "Offers") continue;
+                bool selected = entry.Key == "Offers" ? offersOnly : !offersOnly;
+                entry.Value.BackColor = selected ? Blue : Surface;
+                entry.Value.ForeColor = selected ? Color.White : Ink;
+            }
             foreach (var button in categoryButtons)
             {
                 bool selected = (string)button.Tag == category;
@@ -315,13 +324,8 @@ namespace PMS
             card.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             card.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var imageArea = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(3) };
-            var picture = new PictureBox { BackColor = Color.White, SizeMode = PictureBoxSizeMode.Zoom, Image = catalogImages.Get(product.ImageKey) };
+            var picture = new PictureBox { Dock = DockStyle.Fill, BackColor = Color.White, SizeMode = PictureBoxSizeMode.Zoom, Image = catalogImages.Get(product.ImageKey) };
             imageArea.Controls.Add(picture);
-            imageArea.Resize += delegate
-            {
-                int side = Math.Max(1, Math.Min(imageArea.ClientSize.Height, imageArea.ClientSize.Width) - 8);
-                picture.Bounds = new Rectangle((imageArea.ClientSize.Width - side) / 2, (imageArea.ClientSize.Height - side) / 2, side, side);
-            };
             card.Controls.Add(imageArea, 0, 0);
             if (picture.Image == null)
             {

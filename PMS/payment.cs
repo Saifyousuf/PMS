@@ -15,6 +15,7 @@ namespace PMS
     {
         Functions con;
         private Button printReceiptButton;
+        private Button demoOrderButton;
         private DataTable lastOrderItems;
         private string lastOrderReference;
         private decimal lastOrderTotal;
@@ -41,7 +42,7 @@ namespace PMS
             Controls.Add(paymentNotice);
             paymentNotice.BringToFront();
 
-            System.Windows.Forms.Button demoOrderButton = new System.Windows.Forms.Button();
+            demoOrderButton = new System.Windows.Forms.Button();
             demoOrderButton.Text = "Place demo order";
             demoOrderButton.Font = new Font("Microsoft Sans Serif", 12F, FontStyle.Bold);
             demoOrderButton.Size = new Size(230, 56);
@@ -69,17 +70,7 @@ namespace PMS
 
         private void cartBtn_Click(object sender, EventArgs e)
         {
-            if (sessionManager.IsCustomer)
-            {
-                Cart cart = new Cart();
-                Home.stack.Push(this);
-                this.Hide();
-                cart.ShowDialog();
-            }
-            else
-            {
-                MessageBox.Show("Please login or Sign up", "Failure", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            Close();
         }
 
         private void bkashBtn_Click(object sender, EventArgs e)
@@ -109,7 +100,7 @@ namespace PMS
 
         private void backBtn_Click(object sender, EventArgs e)
         {
-            Home.ReturnToPrevious(this);
+            Close();
         }
         private void cardMakePaymentbtn_Click(object sender, EventArgs e)
         {
@@ -169,6 +160,7 @@ namespace PMS
             lastOrderItems = receipt.Items;
             lastOrderTotal = receipt.Total;
             lastOrderReference = "Demo receipt " + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            demoOrderButton.Enabled = false;
             printReceiptButton.Visible = true;
             MessageBox.Show("Order placed. Total: BDT " + lastOrderTotal.ToString("0.00") + ". This demo does not process real payments.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
